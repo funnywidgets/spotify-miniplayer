@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:;">
+  <title>Spotify Mini</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="collapsed">
+  <div id="card">
+    <div id="top">
+      <img id="cover" alt="">
+      <div id="meta">
+        <div id="title"><span>Connecting…</span></div>
+        <div id="artist"><span></span></div>
+      </div>
+
+      <div id="tools">
+        <button id="settingsBtn" title="Settings"><svg viewBox="0 0 24 24"><path d="M3 7h9M18 7h3M3 17h3M12 17h9" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg></button>
+        <button id="lyricsBtn" title="Lyrics"><svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zM4 11h10v2H4zM4 16h13v2H4z"/></svg></button>
+        <button id="queueBtn" title="Up next"><svg viewBox="0 0 24 24"><path d="M4 6h12v2H4zM4 11h12v2H4zM4 16h7v2H4zM18 14v6l4-3z"/></svg></button>
+        <button id="closeBtn" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>
+      </div>
+
+      <div id="ctrls">
+        <button id="prev" title="Previous"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12L18 6v12z"/></svg></button>
+        <button id="play" class="main" title="Play / pause"></button>
+        <button id="next" title="Next"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+      </div>
+
+      <div id="bar">
+        <div class="trk"><div id="fill"></div><div id="knob"></div></div>
+      </div>
+      <div id="tip">0:00</div>
+    </div>
+
+    <div id="lyrics" class="panel">
+      <div id="lPrev" class="side"></div>
+      <div id="lCurr"></div>
+      <div id="lNext" class="side"></div>
+    </div>
+
+    <div id="queue" class="panel">
+      <div class="hdr">Up next</div>
+      <div id="qList"></div>
+    </div>
+
+    <div id="settings" class="panel">
+      <div class="srow"><span>Compact opacity</span><div class="ctl"><input id="opCol" type="range" min="30" max="100"><output id="opColV"></output></div></div>
+      <div class="srow"><span>Expanded opacity</span><div class="ctl"><input id="opExp" type="range" min="30" max="100"><output id="opExpV"></output></div></div>
+      <div class="srow"><span>Shrink when idle</span><button class="sw" data-k="shrink"></button></div>
+      <div class="srow"><span>Stay open with lyrics / queue</span><button class="sw" data-k="keepOpen"></button></div>
+      <div class="srow"><span>Scroll long titles</span><button class="sw" data-k="marquee"></button></div>
+      <div class="srow"><span>Album-art colors</span><button class="sw" data-k="tint"></button></div>
+      <div class="srow"><span>Always on top</span><button class="sw" data-k="onTop"></button></div>
+      <div class="srow"><span>Launch at startup</span><button class="sw" data-k="startup"></button></div>
+    </div>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>
