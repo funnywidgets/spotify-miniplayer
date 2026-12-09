@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, screen } = require('electron');
 const http = require('http');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -9,8 +9,6 @@ const path = require('path');
 const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID || '4e7a61fad6e34e36bac412bef837a1fc';
 const REDIRECT_URI = 'http://127.0.0.1:8888/callback';
 const SCOPE = 'user-read-currently-playing user-read-playback-state user-modify-playback-state';
-const WIDTH = 380;
-const BASE_H = 66;
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
@@ -214,30 +212,40 @@ ipcMain.handle('lyrics', async (_e, { title, artist, album, duration }) => {
 });
 
 // ---------- window ----------
+// The window itself is resized between a small pill (collapsed) and the full widget (expanded).
+// It always grows/shrinks around its horizontal centre, like a notification island.
+const COL_W = 232, COL_H = 44;
 let win;
-let curH = BASE_H;
+let size = { w: COL_W, h: COL_H };
+let anchor = { cx: 50 + COL_W / 2, y: 50 };
 
-ipcMain.handle('resize', (_e, h) => {
-  if (!win) return;
-  curH = h;
-  const [x, y] = win.getPosition();
-  win.setBounds({ x, y, width: WIDTH, height: h });
+function applyBounds() {
+  const wa = screen.getDisplayNearestPoint({ x: Math.round(anchor.cx), y: Math.round(anchor.y) }).workArea;
+  let x = Math.round(anchor.cx - size.w / 2);
+  x = Math.max(wa.x, Math.min(x, wa.x + wa.width - size.w));
+  win.setBounds({ x, y: Math.round(anchor.y), width: size.w, height: size.h });
+}
+
+ipcMain.handle('resize', (_e, w, h) => {
+  size = { w, h };
+  if (win) applyBounds();
 });
 ipcMain.handle('drag-start', () => win.getPosition());
 ipcMain.on('drag-to', (_e, x, y) => {
-  if (win) win.setBounds({ x: Math.round(x), y: Math.round(y), width: WIDTH, height: curH });
+  anchor = { cx: x + size.w / 2, y };
+  win.setBounds({ x: Math.round(x), y: Math.round(y), width: size.w, height: size.h });
 });
-ipcMain.on('drag-end', () => {
-  const [x, y] = win.getPosition();
-  writeJson(settingsFile(), { x, y });
-});
+ipcMain.on('drag-end', () => writeJson(settingsFile(), anchor));
 ipcMain.on('close', () => app.quit());
 
 function createWindow() {
-  const pos = readJson(settingsFile()) || { x: 50, y: 50 };
+  const pos = readJson(settingsFile());
+  if (pos && typeof pos.cx === 'number') anchor = { cx: pos.cx, y: pos.y };
+  else if (pos && typeof pos.x === 'number') anchor = { cx: pos.x + 190, y: pos.y };
+
   win = new BrowserWindow({
-    x: pos.x, y: pos.y, width: WIDTH, height: BASE_H,
-    minWidth: WIDTH, minHeight: 20,
+    x: Math.round(anchor.cx - COL_W / 2), y: Math.round(anchor.y), width: COL_W, height: COL_H,
+    minWidth: 50, minHeight: 20,
     frame: false, transparent: true, resizable: false, hasShadow: false,
     alwaysOnTop: true, skipTaskbar: true, backgroundColor: '#00000000',
     webPreferences: {
