@@ -1,10 +1,7 @@
 # Spotify Mini
-
+V1.0.2
 Compact always-on-top Spotify widget for Windows 10/11 and macOS.
 
-## Run it (needs Node.js 18+ only for building)
-    npm install
-    npm start
 
 ## Build a standalone app (no Python/Node needed to run it)
     npm run dist:win    # on Windows -> dist/Spotify Mini x.x.x.exe (portable) + installer
