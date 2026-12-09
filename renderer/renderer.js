@@ -1,6 +1,10 @@
 const $ = (id) => document.getElementById(id);
 const BASE_H = 66;
 const PANEL_H = { lyrics: 80, queue: 142 };
+const EXP_W = 380, COL_W = 232, COL_H = 44;
+// true  = widget stays open while lyrics/queue is open (so you can read lyrics without hovering)
+// false = it always shrinks when the mouse leaves, even with lyrics open
+const KEEP_OPEN_WITH_PANEL = true;
 const ICON = {
   play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
@@ -147,7 +151,7 @@ function setPanel(name) {
   document.body.classList.toggle('queue', panel === 'queue');
   $('lyricsBtn').classList.toggle('on', panel === 'lyrics');
   $('queueBtn').classList.toggle('on', panel === 'queue');
-  api.resize(BASE_H + (panel ? PANEL_H[panel] : 0));
+  applyHeight();
   if (panel === 'lyrics') loadLyrics();
   if (panel === 'queue') loadQueue();
 }
@@ -216,6 +220,54 @@ async function loadQueue() {
 // ---------- frame tick ----------
 setInterval(() => { paint(); renderLyrics(false); }, 250);
 
+// ---------- island: shrink / expand ----------
+const root = document.documentElement;
+const expH = () => BASE_H + (panel ? PANEL_H[panel] : 0);
+let expanded = false, hovering = false, winH = COL_H;
+let shrinkTimer = null, sizeTimer = null, leaveTimer = null;
+
+function setExpanded(v) {
+  if (v === expanded) return;
+  expanded = v;
+  clearTimeout(shrinkTimer); clearTimeout(sizeTimer);
+  if (v) {
+    winH = expH();
+    root.style.setProperty('--eh', winH + 'px');
+    // grow the (transparent) window first, then let the card animate open inside it
+    api.resize(EXP_W, winH).then(() => requestAnimationFrame(() => {
+      if (expanded) document.body.classList.remove('collapsed');
+    }));
+  } else {
+    document.body.classList.add('collapsed');
+    // wait for the shrink animation, then shrink the window itself
+    shrinkTimer = setTimeout(() => { winH = COL_H; api.resize(COL_W, COL_H); }, 380);
+  }
+}
+
+// panel (lyrics/queue) opened or closed while expanded
+function applyHeight() {
+  const h = expH();
+  clearTimeout(sizeTimer);
+  if (!expanded) { root.style.setProperty('--eh', h + 'px'); return; }
+  if (h >= winH) {
+    winH = h;
+    api.resize(EXP_W, h).then(() => root.style.setProperty('--eh', h + 'px'));
+  } else {
+    root.style.setProperty('--eh', h + 'px');
+    sizeTimer = setTimeout(() => { winH = h; api.resize(EXP_W, h); }, 380);
+  }
+}
+
+function maybeCollapse() {
+  if (hovering || drag || seeking) return;
+  if (panel && KEEP_OPEN_WITH_PANEL) return;
+  setExpanded(false);
+}
+const scheduleCollapse = () => { clearTimeout(leaveTimer); leaveTimer = setTimeout(maybeCollapse, 350); };
+
+$('card').addEventListener('mouseenter', () => { hovering = true; clearTimeout(leaveTimer); setExpanded(true); });
+$('card').addEventListener('mouseleave', () => { hovering = false; scheduleCollapse(); });
+
 // ---------- dragging the window ----------
 let pressed = false, drag = null;
 $('card').addEventListener('mousedown', async (e) => {
@@ -231,4 +283,5 @@ window.addEventListener('mousemove', (e) => {
 window.addEventListener('mouseup', () => {
   pressed = false;
   if (drag) { drag = null; api.dragEnd(); }
+  if (!hovering) scheduleCollapse();
 });
